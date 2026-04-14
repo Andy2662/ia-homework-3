@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TaskMaster Pro — Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 32px 24px;
+    }
+
+    h1 {
+      font-size: 22px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      background: linear-gradient(135deg, #a78bfa, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle { font-size: 13px; color: #475569; margin-bottom: 28px; }
+
+    .layout { display: grid; grid-template-columns: 320px 1fr; gap: 20px; max-width: 1100px; }
+
+    /* Cards */
+    .card {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 20px;
+    }
+
+    .card h2 { font-size: 14px; font-weight: 600; color: #cbd5e1; margin-bottom: 16px; }
+
+    /* Form */
+    label { display: block; font-size: 11px; color: #64748b; font-weight: 600; margin-bottom: 5px; text-transform: uppercase; letter-spacing: .05em; }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 12px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      color: #e2e8f0;
+      font-size: 13px;
+      outline: none;
+      transition: border-color .15s;
+      margin-bottom: 12px;
+    }
+
+    input:focus, select:focus, textarea:focus { border-color: rgba(124,58,237,.5); }
+    textarea { resize: vertical; min-height: 70px; }
+    select option { background: #1e2a3a; }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s, transform .15s;
+    }
+    button:hover { opacity: .88; transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+
+    .btn-primary { background: linear-gradient(135deg,#7c3aed,#2563eb); color: white; }
+    .btn-danger  { background: rgba(239,68,68,.15); color: #f87171; border: 1px solid rgba(239,68,68,.25); width: auto; padding: 5px 10px; font-size: 12px; }
+    .btn-toggle  { background: rgba(16,185,129,.12); color: #6ee7b7; border: 1px solid rgba(16,185,129,.25); width: auto; padding: 5px 10px; font-size: 12px; }
+
+    /* Filter bar */
+    .filters { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .filter-btn {
+      padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      border: 1px solid rgba(255,255,255,.1); background: transparent; color: #64748b;
+      cursor: pointer; transition: all .15s; width: auto;
+    }
+    .filter-btn.active { background: rgba(124,58,237,.2); color: #a78bfa; border-color: rgba(124,58,237,.4); }
+
+    /* Task list */
+    #task-list { display: flex; flex-direction: column; gap: 8px; min-height: 60px; }
+
+    .task-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px;
+      background: rgba(255,255,255,0.03);
+      border: 1px solid rgba(255,255,255,0.06);
+      border-radius: 10px;
+      transition: background .15s;
+    }
+    .task-item:hover { background: rgba(255,255,255,0.06); }
+
+    .task-status-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .dot-pending   { background: #f59e0b; box-shadow: 0 0 6px #f59e0b88; }
+    .dot-completed { background: #10b981; box-shadow: 0 0 6px #10b98188; }
+
+    .task-info { flex: 1; min-width: 0; }
+    .task-title { font-size: 13px; font-weight: 500; color: #e2e8f0; }
+    .task-title.done { text-decoration: line-through; color: #475569; }
+    .task-desc  { font-size: 11px; color: #475569; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .task-date  { font-size: 11px; color: #334155; flex-shrink: 0; }
+
+    .task-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+    /* Badge */
+    .badge {
+      font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; flex-shrink: 0;
+    }
+    .badge-pending   { background: rgba(245,158,11,.15); color: #fbbf24; }
+    .badge-completed { background: rgba(16,185,129,.15); color: #34d399; }
+
+    /* Empty / loading */
+    .empty { text-align: center; padding: 32px; color: #334155; font-size: 13px; }
+
+    /* Log */
+    #log {
+      font-size: 11px; font-family: monospace;
+      background: rgba(0,0,0,.3); border-radius: 8px;
+      padding: 12px; max-height: 180px; overflow-y: auto;
+      margin-top: 16px; border: 1px solid rgba(255,255,255,.05);
+    }
+    .log-line { padding: 2px 0; border-bottom: 1px solid rgba(255,255,255,.03); }
+    .log-ok   { color: #34d399; }
+    .log-err  { color: #f87171; }
+    .log-info { color: #60a5fa; }
+
+    /* Count */
+    .count-row { display: flex; gap: 12px; margin-bottom: 14px; }
+    .count-chip {
+      font-size: 11px; font-weight: 600; padding: 4px 10px; border-radius: 20px;
+      background: rgba(255,255,255,.05); color: #64748b;
+    }
+  </style>
+</head>
+<body>
+
+<h1>TaskMaster Pro</h1>
+<p class="subtitle">Live dashboard — all calls hit the real API at <code style="color:#7c3aed">http://localhost:4000</code></p>
+
+<div class="layout">
+
+  <!-- LEFT: Create form -->
+  <div>
+    <div class="card">
+      <h2>Create Task</h2>
+      <label>Title *</label>
+      <input id="f-title" type="text" placeholder="e.g. Deploy to production" />
+
+      <label>Description</label>
+      <textarea id="f-desc" placeholder="Optional details…"></textarea>
+
+      <button class="btn-primary" onclick="createTask()">+ Add Task</button>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>API Log</h2>
+      <div id="log"><div class="log-line log-info">Ready. Create or manage tasks to see requests.</div></div>
+    </div>
+  </div>
+
+  <!-- RIGHT: Task list -->
+  <div class="card">
+    <h2>Tasks</h2>
+
+    <div class="filters">
+      <button class="filter-btn active" data-status="all"    onclick="setFilter('all',this)">All</button>
+      <button class="filter-btn"        data-status="pending"   onclick="setFilter('pending',this)">Pending</button>
+      <button class="filter-btn"        data-status="completed" onclick="setFilter('completed',this)">Completed</button>
+    </div>
+
+    <div class="count-row">
+      <span class="count-chip" id="count-all">Total: —</span>
+      <span class="count-chip" id="count-pending">Pending: —</span>
+      <span class="count-chip" id="count-completed">Completed: —</span>
+    </div>
+
+    <div id="task-list"><div class="empty">Loading…</div></div>
+  </div>
+
+</div>
+
+<script>
+  const API = 'http://localhost:4000';
+  let currentFilter = 'all';
+  let allTasks = [];
+
+  // ── Logging ──────────────────────────────────────────────────────────────
+  function log(msg, type = 'info') {
+    const el = document.getElementById('log');
+    const line = document.createElement('div');
+    line.className = `log-line log-${type}`;
+    line.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    el.prepend(line);
+  }
+
+  // ── Fetch helpers ─────────────────────────────────────────────────────────
+  async function apiFetch(method, path, body) {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    log(`${method} ${path}`, 'info');
+    const res = await fetch(API + path, opts);
+    const data = await res.json();
+    if (data.success) {
+      log(`→ ${res.status} OK`, 'ok');
+    } else {
+      log(`→ ${res.status} ${data.error || 'Error'}`, 'err');
+    }
+    return data;
+  }
+
+  // ── Load tasks ────────────────────────────────────────────────────────────
+  async function loadTasks() {
+    const url = currentFilter === 'all' ? '/tasks' : `/tasks?status=${currentFilter}`;
+    const data = await apiFetch('GET', url);
+    allTasks = data.data || [];
+    renderTasks(allTasks);
+    updateCounts();
+  }
+
+  async function updateCounts() {
+    const all  = await fetch(API + '/tasks').then(r => r.json());
+    const pend = await fetch(API + '/tasks?status=pending').then(r => r.json());
+    const comp = await fetch(API + '/tasks?status=completed').then(r => r.json());
+    document.getElementById('count-all').textContent       = `Total: ${all.count ?? 0}`;
+    document.getElementById('count-pending').textContent   = `Pending: ${pend.count ?? 0}`;
+    document.getElementById('count-completed').textContent = `Completed: ${comp.count ?? 0}`;
+  }
+
+  // ── Render ────────────────────────────────────────────────────────────────
+  function renderTasks(tasks) {
+    const list = document.getElementById('task-list');
+    if (!tasks.length) {
+      list.innerHTML = '<div class="empty">No tasks found.</div>';
+      return;
+    }
+    list.innerHTML = tasks.map(t => `
+      <div class="task-item" id="task-${t.id}">
+        <div class="task-status-dot dot-${t.status}"></div>
+        <div class="task-info">
+          <div class="task-title ${t.status === 'completed' ? 'done' : ''}">${esc(t.title)}</div>
+          ${t.description ? `<div class="task-desc">${esc(t.description)}</div>` : ''}
+        </div>
+        <span class="badge badge-${t.status}">${t.status}</span>
+        <span class="task-date">${fmtDate(t.createdAt)}</span>
+        <div class="task-actions">
+          <button class="btn-toggle" onclick="toggleStatus('${t.id}','${t.status}')">
+            ${t.status === 'pending' ? '✓ Complete' : '↺ Reopen'}
+          </button>
+          <button class="btn-danger" onclick="deleteTask('${t.id}')">✕</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ── CRUD actions ──────────────────────────────────────────────────────────
+  async function createTask() {
+    const title = document.getElementById('f-title').value.trim();
+    const desc  = document.getElementById('f-desc').value.trim();
+    if (!title) { log('Title is required', 'err'); return; }
+    await apiFetch('POST', '/tasks', { title, description: desc || undefined });
+    document.getElementById('f-title').value = '';
+    document.getElementById('f-desc').value  = '';
+    loadTasks();
+  }
+
+  async function toggleStatus(id, current) {
+    const next = current === 'pending' ? 'completed' : 'pending';
+    await apiFetch('PUT', `/tasks/${id}`, { status: next });
+    loadTasks();
+  }
+
+  async function deleteTask(id) {
+    await apiFetch('DELETE', `/tasks/${id}`);
+    loadTasks();
+  }
+
+  // ── Filter ────────────────────────────────────────────────────────────────
+  function setFilter(status, btn) {
+    currentFilter = status;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    loadTasks();
+  }
+
+  // ── Helpers ───────────────────────────────────────────────────────────────
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+  function fmtDate(iso) {
+    return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  }
+
+  // Enter key on title input submits form
+  document.getElementById('f-title').addEventListener('keydown', e => {
+    if (e.key === 'Enter') createTask();
+  });
+
+  // Boot
+  loadTasks();
+</script>
+</body>
+</html>
